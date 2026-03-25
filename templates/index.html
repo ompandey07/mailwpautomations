@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Lead Engine</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --bg:#000000;--bg-surface:#0a0a0a;--bg-card:#111111;--bg-elevated:#161616;--bg-input:#0d0d0d;
+  --border:#1a1a1a;--border-hover:#2a2a2a;--border-active:#333333;
+  --cyan:#00e5ff;--cyan-dim:rgba(0,229,255,0.08);--cyan-border:rgba(0,229,255,0.15);
+  --purple:#b388ff;--purple-dim:rgba(179,136,255,0.08);
+  --green:#69f0ae;--green-dim:rgba(105,240,174,0.08);--green-border:rgba(105,240,174,0.15);
+  --red:#ff5252;--orange:#ffab40;--orange-dim:rgba(255,171,64,0.08);
+  --text:#e0e0e0;--text-secondary:#757575;--text-tertiary:#4a4a4a;--text-bright:#ffffff;
+  --yellow:#ffd740;--yellow-dim:rgba(255,215,64,0.08);
+}
+html{scroll-behavior:smooth;}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#222;border-radius:10px;}
+::-webkit-scrollbar-thumb:hover{background:#333;}
+
+/* ── Top Bar ─────────────────────────────── */
+.topbar{
+  height:40px;background:var(--bg-surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;position:sticky;top:0;z-index:100;
+}
+.topbar-left{display:flex;align-items:center;gap:12px;}
+.topbar-dot{width:8px;height:8px;border-radius:50%;}
+.topbar-dot.red{background:#ff5f57;}
+.topbar-dot.yellow{background:#febc2e;}
+.topbar-dot.green{background:#28c840;}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.topbar-status{
+  display:flex;align-items:center;gap:6px;font-size:10px;color:var(--text-secondary);
+  font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:0.5px;
+}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s ease infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+.topbar-version{
+  font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-tertiary);
+  padding:2px 8px;border:1px solid var(--border);border-radius:4px;
+}
+
+/* ── Main Layout ─────────────────────────── */
+.main-content{display:flex;flex-direction:column;min-height:calc(100vh - 40px);}
+
+/* ── Page Header ─────────────────────────── */
+.page-header{
+  padding:24px 32px 20px;border-bottom:1px solid var(--border);background:var(--bg-surface);
+}
+.page-header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.page-header h1{
+  font-size:20px;font-weight:800;color:var(--text-bright);
+  display:flex;align-items:center;gap:10px;letter-spacing:-0.5px;
+}
+.page-header h1 i{color:var(--cyan);font-size:16px;}
+.breadcrumb{
+  display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-tertiary);
+  font-family:'JetBrains Mono',monospace;
+}
+.breadcrumb .sep{color:var(--text-tertiary);}
+.breadcrumb .current{color:var(--cyan);}
+
+/* ── Search Panel ────────────────────────── */
+.search-panel{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;}
+.field{flex:1;min-width:200px;}
+.field label{
+  display:block;font-size:10px;font-weight:600;color:var(--text-secondary);
+  text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;
+}
+.field input{
+  width:100%;padding:10px 14px;border-radius:6px;border:1px solid var(--border);
+  background:var(--bg-input);color:var(--text-bright);font-size:13px;font-family:inherit;transition:all 0.2s;
+}
+.field input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 2px rgba(0,229,255,0.08);}
+.field input::placeholder{color:var(--text-tertiary);}
+.btn-generate{
+  padding:10px 24px;border:none;border-radius:6px;background:var(--cyan);color:#000;
+  font-size:12px;font-weight:700;font-family:inherit;cursor:pointer;
+  display:flex;align-items:center;gap:8px;text-transform:uppercase;letter-spacing:0.5px;
+  transition:all 0.2s;white-space:nowrap;height:40px;
+}
+.btn-generate:hover{background:#00b8d4;box-shadow:0 0 20px rgba(0,229,255,0.15);}
+.btn-generate:active{transform:scale(0.97);}
+.btn-generate:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+
+/* ── Stats Strip ─────────────────────────── */
+.stats-strip{
+  display:none;padding:12px 32px;border-bottom:1px solid var(--border);
+  background:var(--bg-surface);gap:0;align-items:center;flex-wrap:wrap;
+}
+.stats-strip.visible{display:flex;}
+.stat-chip{
+  display:flex;align-items:center;gap:8px;padding:6px 16px;
+  font-size:12px;border-right:1px solid var(--border);
+}
+.stat-chip:last-child{border-right:none;}
+.stat-chip i{font-size:10px;}
+.stat-chip.cyan-chip i{color:var(--cyan);}
+.stat-chip.purple-chip i{color:var(--purple);}
+.stat-chip.green-chip i{color:var(--green);}
+.stat-chip .stat-val{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--text-bright);font-size:14px;}
+.stat-chip .stat-label{color:var(--text-tertiary);font-size:11px;}
+
+/* Send All buttons group */
+.bulk-actions{display:flex;gap:8px;margin-left:auto;padding-left:16px;}
+.btn-bulk{
+  padding:7px 16px;border-radius:6px;border:1px solid transparent;
+  cursor:pointer;font-size:11px;font-weight:700;font-family:inherit;
+  display:flex;align-items:center;gap:6px;transition:all 0.15s;
+  text-transform:uppercase;letter-spacing:0.5px;
+}
+.btn-bulk.email-bulk{color:var(--cyan);border-color:var(--cyan-border);background:var(--cyan-dim);}
+.btn-bulk.email-bulk:hover{background:rgba(0,229,255,0.15);box-shadow:0 0 12px rgba(0,229,255,0.1);}
+.btn-bulk.wa-bulk{color:var(--green);border-color:var(--green-border);background:var(--green-dim);}
+.btn-bulk.wa-bulk:hover{background:rgba(105,240,174,0.15);box-shadow:0 0 12px rgba(105,240,174,0.1);}
+.btn-bulk:disabled{opacity:0.3;cursor:not-allowed;}
+
+/* ── Data Area ───────────────────────────── */
+.data-area{flex:1;overflow-y:auto;padding:0;}
+
+/* ── Table ───────────────────────────────── */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table thead{position:sticky;top:0;z-index:10;}
+.data-table thead th{
+  background:var(--bg-elevated);padding:10px 20px;text-align:left;
+  font-size:10px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;
+  letter-spacing:1.2px;border-bottom:1px solid var(--border);font-family:'JetBrains Mono',monospace;
+}
+.data-table thead th:first-child{padding-left:32px;width:50px;}
+.data-table thead th:last-child{padding-right:32px;text-align:right;}
+.data-table tbody tr{border-bottom:1px solid var(--border);transition:all 0.15s;animation:rowFade 0.4s ease both;}
+.data-table tbody tr:hover{background:var(--bg-card);}
+.data-table tbody td{padding:14px 20px;font-size:13px;vertical-align:middle;}
+.data-table tbody td:first-child{padding-left:32px;}
+.data-table tbody td:last-child{padding-right:32px;text-align:right;}
+@keyframes rowFade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.row-index{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:var(--text-tertiary);}
+.company-cell{display:flex;align-items:center;gap:12px;}
+.company-icon{
+  width:36px;height:36px;border-radius:8px;background:var(--bg-elevated);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;
+  font-size:14px;flex-shrink:0;
+}
+.company-name{font-weight:600;color:var(--text-bright);font-size:13px;}
+.company-type{font-size:11px;color:var(--text-tertiary);margin-top:2px;}
+.contact-cell{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--text-secondary);}
+.contact-cell i{margin-right:6px;font-size:10px;color:var(--text-tertiary);}
+.action-group{display:flex;gap:6px;justify-content:flex-end;}
+.btn-act{
+  padding:6px 14px;border-radius:5px;border:1px solid transparent;cursor:pointer;
+  font-size:11px;font-weight:600;font-family:inherit;display:flex;align-items:center;gap:6px;
+  transition:all 0.15s;background:transparent;
+}
+.btn-act.email-act{color:var(--cyan);border-color:var(--cyan-border);background:var(--cyan-dim);}
+.btn-act.email-act:hover{background:rgba(0,229,255,0.15);box-shadow:0 0 12px rgba(0,229,255,0.1);}
+.btn-act.wa-act{color:var(--green);border-color:var(--green-border);background:var(--green-dim);}
+.btn-act.wa-act:hover{background:rgba(105,240,174,0.15);box-shadow:0 0 12px rgba(105,240,174,0.1);}
+
+/* ── Modal ───────────────────────────────── */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.85);
+  backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:20px;
+}
+.modal-overlay.active{display:flex;}
+.modal{
+  background:var(--bg-card);border:1px solid var(--border-hover);border-radius:12px;
+  width:100%;max-width:580px;max-height:80vh;overflow:hidden;animation:modalSlide 0.25s ease;
+}
+@keyframes modalSlide{from{opacity:0;transform:translateY(-20px) scale(0.97);}to{opacity:1;transform:translateY(0) scale(1);}}
+.modal-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;border-bottom:1px solid var(--border);
+}
+.modal-header h3{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;color:var(--text-bright);}
+.modal-tag{font-size:9px;font-family:'JetBrains Mono',monospace;padding:2px 8px;border-radius:4px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;}
+.modal-tag.email-tag{background:var(--cyan-dim);color:var(--cyan);}
+.modal-tag.wa-tag{background:var(--green-dim);color:var(--green);}
+.modal-close{
+  width:28px;height:28px;border-radius:6px;background:var(--bg-elevated);
+  border:1px solid var(--border);color:var(--text-secondary);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:11px;transition:all 0.15s;
+}
+.modal-close:hover{background:var(--border);color:var(--text);}
+.modal-subheader{padding:10px 20px;background:var(--bg-elevated);border-bottom:1px solid var(--border);}
+.modal-progress{font-size:11px;color:var(--text-secondary);font-family:'JetBrains Mono',monospace;}
+.modal-progress strong{color:var(--text-bright);}
+.modal-body{padding:20px;max-height:380px;overflow-y:auto;}
+.preview-box{
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;
+  font-size:12px;line-height:1.8;white-space:pre-wrap;color:var(--text-secondary);
+  font-family:'JetBrains Mono',monospace;
+}
+.modal-footer{padding:12px 20px;display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--border);}
+.btn-modal{
+  padding:8px 20px;border-radius:6px;border:none;cursor:pointer;
+  font-size:12px;font-weight:600;font-family:inherit;display:flex;align-items:center;gap:6px;transition:all 0.15s;
+}
+.btn-modal.cancel{background:var(--bg-elevated);color:var(--text-secondary);border:1px solid var(--border);}
+.btn-modal.cancel:hover{background:var(--border);}
+.btn-modal.confirm-email{background:var(--cyan);color:#000;font-weight:700;}
+.btn-modal.confirm-email:hover{background:#00b8d4;}
+.btn-modal.confirm-wa{background:var(--green);color:#000;font-weight:700;}
+.btn-modal.confirm-wa:hover{background:#00e676;}
+.btn-modal.skip-btn{background:var(--bg-elevated);color:var(--orange);border:1px solid rgba(255,171,64,0.2);}
+.btn-modal.skip-btn:hover{background:rgba(255,171,64,0.08);}
+.btn-modal:active{transform:scale(0.96);}
+
+/* ── Toast ───────────────────────────────── */
+.toast-container{position:fixed;bottom:24px;right:24px;z-index:2000;display:flex;flex-direction:column-reverse;gap:8px;}
+.toast{
+  padding:12px 16px;border-radius:8px;min-width:320px;display:flex;align-items:center;gap:10px;
+  font-size:12px;font-weight:500;border:1px solid var(--border);
+  animation:toastIn 0.3s ease,toastOut 0.3s ease 3.7s forwards;background:var(--bg-card);
+}
+.toast.success{border-color:rgba(105,240,174,0.2);color:var(--green);}
+.toast.success .toast-icon{background:var(--green-dim);color:var(--green);}
+.toast.error{border-color:rgba(255,82,82,0.2);color:var(--red);}
+.toast.error .toast-icon{background:rgba(255,82,82,0.08);color:var(--red);}
+.toast.info{border-color:var(--cyan-border);color:var(--cyan);}
+.toast.info .toast-icon{background:var(--cyan-dim);color:var(--cyan);}
+.toast-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;}
+.toast-text{flex:1;color:var(--text);}
+.toast-text strong{display:block;margin-bottom:1px;}
+.toast-text span{color:var(--text-secondary);font-size:11px;}
+@keyframes toastIn{from{opacity:0;transform:translateY(20px) scale(0.95);}to{opacity:1;transform:translateY(0) scale(1);}}
+@keyframes toastOut{to{opacity:0;transform:translateY(20px) scale(0.95);}}
+
+/* ── Loader ──────────────────────────────── */
+.loader-overlay{display:none;position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,0.9);align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+.loader-overlay.active{display:flex;}
+.loader-spinner{width:32px;height:32px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--cyan);animation:spin 0.7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loader-text{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-secondary);text-transform:uppercase;letter-spacing:1px;}
+
+/* ── Responsive ──────────────────────────── */
+@media(max-width:640px){
+  .search-panel{flex-direction:column;}
+  .page-header{padding:20px 16px 16px;}
+  .data-table thead th,.data-table tbody td{padding:10px 12px;font-size:11px;}
+  .data-table thead th:first-child,.data-table tbody td:first-child{padding-left:16px;}
+  .data-table thead th:last-child,.data-table tbody td:last-child{padding-right:16px;}
+  .company-icon{display:none;}
+  .action-group{flex-direction:column;gap:4px;}
+  .stats-strip{padding:10px 16px;flex-wrap:wrap;}
+  .bulk-actions{margin-left:0;padding-left:0;width:100%;margin-top:8px;}
+}
+</style>
+</head>
+<body>
+
+<!-- Top Bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-dot red"></div>
+    <div class="topbar-dot yellow"></div>
+    <div class="topbar-dot green"></div>
+  </div>
+  <div class="topbar-right">
+    <div class="topbar-status">
+      <div class="status-dot"></div> System Online
+    </div>
+    <div class="topbar-version">v2.0.1</div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<div class="main-content">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-header-top">
+      <h1><i class="fa-solid fa-radar"></i> Lead Finder</h1>
+      <div class="breadcrumb">
+        <span>dashboard</span>
+        <span class="sep">/</span>
+        <span class="current">lead-finder</span>
+      </div>
+    </div>
+    <div class="search-panel">
+      <div class="field">
+        <label>Business Type</label>
+        <input type="text" id="businessType" placeholder="e.g. Accessories Shop, Restaurant"/>
+      </div>
+      <div class="field">
+        <label>Location</label>
+        <input type="text" id="location" placeholder="e.g. Kathmandu, Pokhara"/>
+      </div>
+      <button class="btn-generate" id="searchBtn" onclick="searchLeads()">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Generate
+      </button>
+    </div>
+  </div>
+
+  <!-- Stats Strip -->
+  <div class="stats-strip" id="statsBar">
+    <div class="stat-chip cyan-chip">
+      <i class="fa-solid fa-building"></i>
+      <span class="stat-val" id="totalLeads">0</span>
+      <span class="stat-label">Leads</span>
+    </div>
+    <div class="stat-chip purple-chip">
+      <i class="fa-solid fa-envelope"></i>
+      <span class="stat-val" id="totalEmails">0</span>
+      <span class="stat-label">Emails</span>
+    </div>
+    <div class="stat-chip green-chip">
+      <i class="fa-solid fa-phone"></i>
+      <span class="stat-val" id="totalPhones">0</span>
+      <span class="stat-label">Contacts</span>
+    </div>
+    <div class="bulk-actions">
+      <button class="btn-bulk email-bulk" id="btnSendAllEmail" onclick="startBulkEmail()">
+        <i class="fa-solid fa-paper-plane"></i> Send All Email
+      </button>
+      <button class="btn-bulk wa-bulk" id="btnSendAllWA" onclick="startBulkWhatsApp()">
+        <i class="fa-brands fa-whatsapp"></i> Send All WhatsApp
+      </button>
+    </div>
+  </div>
+
+  <!-- Data Area -->
+  <div class="data-area" id="dataArea">
+    <table class="data-table" id="dataTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Company</th>
+          <th>Email</th>
+          <th>Contact</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Loader -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-spinner"></div>
+  <p class="loader-text" id="loaderText">Initializing...</p>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Preview / Bulk Modal -->
+<div class="modal-overlay" id="previewModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle"><i class="fa-solid fa-eye"></i> Preview</h3>
+      <button class="modal-close" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="modal-subheader" id="modalSubheader" style="display:none;">
+      <div class="modal-progress" id="modalProgress"></div>
+    </div>
+    <div class="modal-body">
+      <div class="preview-box" id="previewContent"></div>
+    </div>
+    <div class="modal-footer" id="modalFooter">
+      <button class="btn-modal cancel" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentBusinessType = '';
+let currentLeads = [];
+const companyIcons = ['🏪','🏢','🏬','🏭','🏗️','🏠','🏦','🏨'];
+
+// ── Bulk state ────────────────────────────────────────────────────────────────
+let bulkMode = null;   // 'email' | 'whatsapp'
+let bulkQueue = [];
+let bulkIdx = 0;
+
+// ── Utilities ─────────────────────────────────────────────────────────────────
+function showToast(title, message, type = 'info') {
+  const c = document.getElementById('toastContainer');
+  const icons = {success:'fa-check', error:'fa-xmark', info:'fa-info'};
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<div class="toast-icon"><i class="fa-solid ${icons[type]}"></i></div>
+    <div class="toast-text"><strong>${title}</strong><span>${message}</span></div>`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 4000);
+}
+function showLoader(t = 'Processing...') {
+  document.getElementById('loaderText').textContent = t;
+  document.getElementById('loader').classList.add('active');
+}
+function hideLoader() { document.getElementById('loader').classList.remove('active'); }
+function openModal() { document.getElementById('previewModal').classList.add('active'); }
+function closeModal() {
+  document.getElementById('previewModal').classList.remove('active');
+  bulkMode = null; bulkQueue = []; bulkIdx = 0;
+  document.getElementById('modalSubheader').style.display = 'none';
+}
+function escHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function buildPreview(bType, cName) {
+  return `Hello, मेरो नाम Om Pandey हो।\n\nम तपाईंको व्यवसाय (${bType} — ${cName}) हेर्दै गर्दा मैले देखेँ कि तपाईंको प्रोडक्टहरू निकै राम्रो छन् र युवाहरूका लागि धेरै potential छ। तर अहिलेको समयमा strong digital presence नभएसम्म धेरै ग्राहकसम्म पुग्न गाह्रो हुन्छ।\n\nम तपाईंलाई एक professional website, social media optimization, र simple automation system बनाउन मद्दत गर्न सक्छु, जसले तपाईंको प्रोडक्टहरूलाई online राम्रोसँग showcase गर्छ र direct leads तथा orders ल्याउन सहयोग गर्छ।\n\nयसबाट तपाईंको:\n• Online visibility बढ्छ\n• Customer trust improve हुन्छ\n• Direct orders र inquiries बढ्छ\n\nयदि तपाईं interested हुनुहुन्छ भने म तपाईंलाई छोटो demo वा plan share गर्न सक्छु।\n\nधन्यवाद 🙏\n\nOm Pandey\n📧 iamompandey.it@gmail.com\n📱 +977-9805533806`;
+}
+
+// ── Search ────────────────────────────────────────────────────────────────────
+async function searchLeads() {
+  const bType = document.getElementById('businessType').value.trim();
+  const loc   = document.getElementById('location').value.trim();
+  if (!bType || !loc) { showToast('Error','Please fill both fields','error'); return; }
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  showLoader('Querying AI for leads...');
+  try {
+    const res  = await fetch('/api/search', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({business_type: bType, location: loc})
+    });
+    const data = await res.json();
+    if (data.error) { showToast('Error', data.error, 'error'); hideLoader(); btn.disabled=false; return; }
+    currentBusinessType = bType;
+    currentLeads = data.businesses || [];
+    renderTable(currentLeads);
+    showToast('Success', `${currentLeads.length} leads generated`, 'success');
+  } catch(e) { showToast('Error','Network error','error'); }
+  hideLoader(); btn.disabled = false;
+}
+
+// ── Render Table ──────────────────────────────────────────────────────────────
+function renderTable(leads) {
+  const table   = document.getElementById('dataTable');
+  const tbody   = document.getElementById('tableBody');
+  const statsBar = document.getElementById('statsBar');
+  if (!leads.length) { table.style.display='none'; statsBar.classList.remove('visible'); return; }
+
+  document.getElementById('totalLeads').textContent  = leads.length;
+  document.getElementById('totalEmails').textContent = leads.filter(l=>l.email).length;
+  document.getElementById('totalPhones').textContent = leads.filter(l=>l.contact_no).length;
+
+  const hasEmails  = leads.some(l=>l.email);
+  const hasPhones  = leads.some(l=>l.contact_no);
+  document.getElementById('btnSendAllEmail').disabled = !hasEmails;
+  document.getElementById('btnSendAllWA').disabled    = !hasPhones;
+
+  statsBar.classList.add('visible');
+
+  let html = '';
+  leads.forEach((l, i) => {
+    const icon = companyIcons[i % companyIcons.length];
+    html += `<tr style="animation-delay:${i*0.06}s">
+      <td><span class="row-index">${String(i+1).padStart(2,'0')}</span></td>
+      <td><div class="company-cell">
+        <div class="company-icon">${icon}</div>
+        <div><div class="company-name">${escHtml(l.company_name)}</div>
+        <div class="company-type">${escHtml(currentBusinessType)}</div></div>
+      </div></td>
+      <td><div class="contact-cell"><i class="fa-solid fa-envelope"></i>${escHtml(l.email||'N/A')}</div></td>
+      <td><div class="contact-cell"><i class="fa-solid fa-phone"></i>${escHtml(l.contact_no||'N/A')}</div></td>
+      <td><div class="action-group">
+        <button class="btn-act email-act" onclick="previewEmail(${i})" ${!l.email?'disabled style="opacity:0.3"':''}>
+          <i class="fa-solid fa-paper-plane"></i>Email</button>
+        <button class="btn-act wa-act" onclick="previewWhatsApp(${i})" ${!l.contact_no?'disabled style="opacity:0.3"':''}>
+          <i class="fa-brands fa-whatsapp"></i>WhatsApp</button>
+      </div></td>
+    </tr>`;
+  });
+  tbody.innerHTML = html;
+  table.style.display = 'table';
+}
+
+// ── Individual Preview ────────────────────────────────────────────────────────
+function previewEmail(idx) {
+  const l = currentLeads[idx];
+  document.getElementById('modalTitle').innerHTML =
+    `<i class="fa-solid fa-paper-plane" style="color:var(--cyan)"></i> ${escHtml(l.company_name)} <span class="modal-tag email-tag">EMAIL</span>`;
+  document.getElementById('modalSubheader').style.display = 'none';
+  document.getElementById('previewContent').textContent = buildPreview(currentBusinessType, l.company_name);
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn-modal cancel" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+    <button class="btn-modal confirm-email" onclick="sendEmail(${idx})"><i class="fa-solid fa-paper-plane"></i> Send Email</button>`;
+  openModal();
+}
+
+function previewWhatsApp(idx) {
+  const l = currentLeads[idx];
+  document.getElementById('modalTitle').innerHTML =
+    `<i class="fa-brands fa-whatsapp" style="color:var(--green)"></i> ${escHtml(l.company_name)} <span class="modal-tag wa-tag">WHATSAPP</span>`;
+  document.getElementById('modalSubheader').style.display = 'none';
+  document.getElementById('previewContent').textContent = buildPreview(currentBusinessType, l.company_name);
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn-modal cancel" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> Cancel</button>
+    <button class="btn-modal confirm-wa" onclick="sendWhatsApp(${idx})"><i class="fa-brands fa-whatsapp"></i> Open WhatsApp</button>`;
+  openModal();
+}
+
+// ── Individual Send ───────────────────────────────────────────────────────────
+async function sendEmail(idx) {
+  const l = currentLeads[idx]; closeModal();
+  showLoader('Sending email...');
+  try {
+    const res  = await fetch('/api/send-email', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({to_email: l.email, company_name: l.company_name, business_type: currentBusinessType})
+    });
+    const data = await res.json();
+    if (data.success) showToast('Email Sent', `Delivered to ${l.email}`, 'success');
+    else showToast('Failed', data.error||'Could not send', 'error');
+  } catch(e) { showToast('Error','Network error','error'); }
+  hideLoader();
+}
+
+async function sendWhatsApp(idx) {
+  const l = currentLeads[idx]; closeModal();
+  showLoader('Generating link...');
+  try {
+    const res  = await fetch('/api/whatsapp-link', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({phone: l.contact_no, company_name: l.company_name, business_type: currentBusinessType})
+    });
+    const data = await res.json();
+    if (data.url) { window.open(data.url,'_blank'); showToast('WhatsApp','Opened in new tab','success'); }
+    else showToast('Error','Failed to generate link','error');
+  } catch(e) { showToast('Error','Network error','error'); }
+  hideLoader();
+}
+
+// ── Bulk Email — show one by one ──────────────────────────────────────────────
+function startBulkEmail() {
+  bulkMode  = 'email';
+  bulkQueue = currentLeads.map((l,i) => i).filter(i => currentLeads[i].email);
+  bulkIdx   = 0;
+  if (!bulkQueue.length) { showToast('No Emails','No leads with email addresses','error'); return; }
+  showBulkEmailStep();
+}
+
+function showBulkEmailStep() {
+  if (bulkIdx >= bulkQueue.length) {
+    closeModal();
+    showToast('Done', `All ${bulkQueue.length} emails processed`, 'success');
+    return;
+  }
+  const idx = bulkQueue[bulkIdx];
+  const l   = currentLeads[idx];
+  document.getElementById('modalTitle').innerHTML =
+    `<i class="fa-solid fa-paper-plane" style="color:var(--cyan)"></i> ${escHtml(l.company_name)} <span class="modal-tag email-tag">EMAIL</span>`;
+  const sub = document.getElementById('modalSubheader');
+  sub.style.display = 'block';
+  document.getElementById('modalProgress').innerHTML =
+    `Sending <strong>${bulkIdx+1}</strong> of <strong>${bulkQueue.length}</strong> &nbsp;·&nbsp; ${escHtml(l.email)}`;
+  document.getElementById('previewContent').textContent = buildPreview(currentBusinessType, l.company_name);
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn-modal cancel" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> Stop</button>
+    <button class="btn-modal skip-btn" onclick="bulkSkip()"><i class="fa-solid fa-forward"></i> Skip</button>
+    <button class="btn-modal confirm-email" onclick="bulkSendEmail()"><i class="fa-solid fa-paper-plane"></i> Send &amp; Next</button>`;
+  openModal();
+}
+
+async function bulkSendEmail() {
+  const idx = bulkQueue[bulkIdx];
+  const l   = currentLeads[idx];
+  showLoader(`Sending ${bulkIdx+1}/${bulkQueue.length}...`);
+  try {
+    const res  = await fetch('/api/send-email', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({to_email: l.email, company_name: l.company_name, business_type: currentBusinessType})
+    });
+    const data = await res.json();
+    if (data.success) showToast('Sent', `✓ ${l.email}`, 'success');
+    else showToast('Failed', data.error||l.email, 'error');
+  } catch(e) { showToast('Error','Network error','error'); }
+  hideLoader();
+  bulkIdx++;
+  showBulkEmailStep();
+}
+
+function bulkSkip() {
+  bulkIdx++;
+  if (bulkMode === 'email') showBulkEmailStep();
+  else showBulkWAStep();
+}
+
+// ── Bulk WhatsApp — show one by one ───────────────────────────────────────────
+function startBulkWhatsApp() {
+  bulkMode  = 'whatsapp';
+  bulkQueue = currentLeads.map((l,i) => i).filter(i => currentLeads[i].contact_no);
+  bulkIdx   = 0;
+  if (!bulkQueue.length) { showToast('No Contacts','No leads with phone numbers','error'); return; }
+  showBulkWAStep();
+}
+
+function showBulkWAStep() {
+  if (bulkIdx >= bulkQueue.length) {
+    closeModal();
+    showToast('Done', `All ${bulkQueue.length} WhatsApp messages processed`, 'success');
+    return;
+  }
+  const idx = bulkQueue[bulkIdx];
+  const l   = currentLeads[idx];
+  document.getElementById('modalTitle').innerHTML =
+    `<i class="fa-brands fa-whatsapp" style="color:var(--green)"></i> ${escHtml(l.company_name)} <span class="modal-tag wa-tag">WHATSAPP</span>`;
+  const sub = document.getElementById('modalSubheader');
+  sub.style.display = 'block';
+  document.getElementById('modalProgress').innerHTML =
+    `Opening <strong>${bulkIdx+1}</strong> of <strong>${bulkQueue.length}</strong> &nbsp;·&nbsp; ${escHtml(l.contact_no)}`;
+  document.getElementById('previewContent').textContent = buildPreview(currentBusinessType, l.company_name);
+  document.getElementById('modalFooter').innerHTML = `
+    <button class="btn-modal cancel" onclick="closeModal()"><i class="fa-solid fa-xmark"></i> Stop</button>
+    <button class="btn-modal skip-btn" onclick="bulkSkip()"><i class="fa-solid fa-forward"></i> Skip</button>
+    <button class="btn-modal confirm-wa" onclick="bulkSendWA()"><i class="fa-brands fa-whatsapp"></i> Open &amp; Next</button>`;
+  openModal();
+}
+
+async function bulkSendWA() {
+  const idx = bulkQueue[bulkIdx];
+  const l   = currentLeads[idx];
+  showLoader(`Opening ${bulkIdx+1}/${bulkQueue.length}...`);
+  try {
+    const res  = await fetch('/api/whatsapp-link', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({phone: l.contact_no, company_name: l.company_name, business_type: currentBusinessType})
+    });
+    const data = await res.json();
+    if (data.url) { window.open(data.url,'_blank'); showToast('Opened', l.contact_no, 'success'); }
+    else showToast('Failed','Could not generate link','error');
+  } catch(e) { showToast('Error','Network error','error'); }
+  hideLoader();
+  bulkIdx++;
+  showBulkWAStep();
+}
+
+// ── Keyboard ──────────────────────────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !document.getElementById('searchBtn').disabled) searchLeads();
+  if (e.key === 'Escape') closeModal();
+});
+</script>
+</body>
+</html>

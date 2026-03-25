@@ -1,0 +1,28 @@
+# Environment variables
+.env
+.env.*
+*.env
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Django / Python migrations (ignore all except __init__.py)
+migrations/
+!migrations/__init__.py
+
+# Virtual environments (optional but recommended)
+venv/
+.env/
+env/
+ENV/
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Logs
+*.log
